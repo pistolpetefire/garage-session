@@ -1,47 +1,80 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Garage Session</title>
-<style>body{margin:0;background:#0b3a73;color:#f4f8fd;font-family:Arial,sans-serif;min-height:100vh}button,input{font-family:inherit}.update-banner{background:#ff8c00;color:#06203f;text-align:center;font-weight:800;font-size:16px;padding:12px 14px;letter-spacing:.03em;border-bottom:4px solid #ff6a00}.wrap{max-width:640px;margin:0 auto;padding:18px}.kicker{color:#d6ebff;font-size:13px;letter-spacing:.08em;text-transform:uppercase}h1{font-size:28px;margin:6px 0 8px}.note{color:#d6ebff;margin:0 0 14px}.pick{width:100%;height:64px;border:0;border-radius:14px;background:#2f7de1;border-left:6px solid #ff8c00;color:#fff;font-size:20px;font-weight:800;margin:0 0 10px;text-align:left;padding:0 16px}.pick small{display:block;font-size:13px;font-weight:600;color:#e7f3ff}.card{background:#1457a8;border:1px solid #8ec5ff;border-radius:18px;padding:18px;margin-bottom:14px}.set{color:#d6ebff;font-weight:700;text-transform:uppercase;font-size:13px}.exercise{font-size:32px;margin:8px 0}.target{color:#d6ebff}.weight{font-size:64px;font-weight:700}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.step{width:72px;height:72px;border:0;border-radius:14px;background:#3b8ef0;color:#fff;font-size:28px;font-weight:700}.reps,.daily input,.editrow input,.namebox{background:#e7f3ff;color:#0d2c52;border:0;border-radius:10px;font-weight:700}.reps{box-sizing:border-box;width:100%;margin-top:8px;font-size:42px;text-align:center;padding:8px}.daily input{width:100%;font-size:22px;padding:10px;margin-top:6px}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.pad button{height:58px;border:0;border-radius:12px;background:#2f7de1;border-left:6px solid #ff8c00;color:#fff;font-size:22px;font-weight:700}.confirm,.go{width:100%;border:0;border-radius:14px;background:#9fd0ff;color:#06203f;font-weight:800}.confirm{margin-top:14px;height:64px;font-size:20px}.go{height:56px;font-size:18px;margin-top:8px}.link{margin-top:8px;width:100%;height:48px;border-radius:12px;border:1px solid #d6ebff;background:transparent;color:#fff;font-size:16px}.overlay{position:fixed;inset:0;background:rgba(6,24,58,.8);display:flex;align-items:flex-end;justify-content:center;padding:16px}.sheet{width:min(560px,100%);background:#1457a8;border-radius:20px;padding:22px 18px;border:1px solid #9fd0ff;max-height:86vh;overflow:auto}.timer{font-size:84px;font-weight:800;text-align:center}.hidden{display:none!important}.entry{border-bottom:1px solid #8ec5ff;padding:10px 0}.entry b{display:block}.editrow{display:flex;gap:8px;margin-top:8px}.editrow input{width:72px;text-align:center;font-size:16px;padding:8px}.editrow input{box-sizing:border-box}.namebox{min-width:0;flex:1;font-size:16px;padding:8px}.editrow button{border:0;border-radius:8px;padding:8px 10px;font-weight:700}.save{background:#1f7a4d;color:#fff}.del{background:#8c3a3a;color:#fff}.dayblock{margin:14px 0}.dayblock h2{font-size:18px;margin:0 0 8px}label{display:block;color:#d6ebff;font-size:13px;margin-top:8px}
-.chart-wrap{margin:16px 0;background:#0b3a73;border-radius:12px;padding:12px;min-height:220px}
-select{width:100%;font-size:18px;padding:10px;border-radius:10px;background:#e7f3ff;color:#0d2c52;font-weight:700;border:0;margin:6px 0}
-.pad{grid-template-columns:repeat(5,1fr)!important}.pad button.sel{background:#1f7a4d}.link:disabled{opacity:.4}.pick.exrow{height:auto;min-height:64px;padding:10px 16px}.pick.sel{background:#1f7a4d;outline:3px solid #fff}.pick:disabled{opacity:.45}.confirm:disabled{opacity:.5}#celebrateOverlay{z-index:20;align-items:center;text-align:center}
-.updown{display:flex;flex-direction:column;gap:2px}
-.updown button{width:36px;height:28px;padding:0;font-size:16px;background:#3b8ef0;color:#fff;border:0;border-radius:6px}
-</style><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Garage Session"><link rel="apple-touch-icon" href="data:image/png;base64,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"><title>Garage Session</title><style>
+:root{--bg:#0b3a73;--surface:#12498e;--line:#3d74bd;--ink:#f4f8fd;--soft:#cfe3fb;--accent:#ff8c00;--on:#06203f;--field:#e7f3ff;--btn:#2a6cc4;--good:#1f7a4d;--bad:#8c3a3a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent;color-scheme:dark}
+button,input,select{font-family:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+::selection{background:var(--accent);color:var(--on)}
+.wrap{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;text-wrap:balance}h2{font-size:18px}
+.sub,.note{color:var(--soft);margin:0 0 16px}
+.kicker{display:none}#pickerKicker{display:block;color:var(--soft);font-weight:700;margin-bottom:2px}
+.pick{display:block;width:100%;min-height:72px;margin:0 0 12px;padding:14px 18px;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font-size:21px;font-weight:800;text-align:left}
+.pick small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:2px}
+.pick.next{background:var(--accent);border-color:var(--accent);color:var(--on)}.pick.next small{color:var(--on)}
+.pick.sel{background:var(--good);border-color:#fff}
+.confirm,.go{display:block;width:100%;border:0;border-radius:16px;background:var(--accent);color:var(--on);font-weight:800;font-size:20px;min-height:64px;margin-top:14px}
+.confirm:disabled{background:var(--line);color:var(--soft);cursor:default}
+.link{display:block;width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font-size:16px;font-weight:600}
+.link:disabled{opacity:.4}
+.pair{display:flex;gap:10px}.pair>*{flex:1}
+.card{background:var(--surface);border-radius:20px;padding:18px}
+.set{color:var(--soft);font-weight:700;font-size:15px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.step{width:76px;height:76px;border:0;border-radius:16px;background:var(--btn);color:var(--ink);font-size:28px;font-weight:700}
+.weight{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
+.reps,.daily input,.editrow input,.namebox{background:var(--field);color:#0d2c52;border:0;border-radius:10px;font-weight:700}
+.reps{width:100%;margin-top:10px;font-size:32px;text-align:center;padding:8px}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.pad button{height:54px;border:0;border-radius:12px;background:var(--btn);color:var(--ink);font-size:22px;font-weight:700}.pad button.sel{background:var(--good);outline:2px solid #fff}
+select{width:100%;font-size:18px;padding:10px;border-radius:10px;background:var(--field);color:#0d2c52;font-weight:700;border:0;margin:6px 0}
+.hint{color:var(--soft);font-size:14px;text-align:center;margin:8px 0 0}
+.daily input{width:100%;font-size:20px;padding:10px;margin-top:6px}
+label{display:block;color:var(--soft);font-size:14px;margin-top:8px}
+.overlay{position:fixed;inset:0;background:rgba(4,16,40,.82);display:flex;align-items:flex-end;justify-content:center;padding:12px;z-index:10}
+.sheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--surface);border-radius:22px;padding:22px 18px}
+.timer{font-size:92px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+.entry{border-bottom:1px solid var(--line);padding:10px 0}.entry b{display:block}
+.editrow{display:flex;gap:8px;margin-top:8px}.editrow input{width:72px;text-align:center;font-size:16px;padding:8px}.editrow button{border:0;border-radius:8px;padding:8px 10px;font-weight:700;color:#fff;background:var(--btn)}
+.editrow .namebox{min-width:0;flex:1;font-size:16px;padding:8px}.editrow .save{background:var(--good)}.editrow .del{background:var(--bad)}
+.updown{display:flex;flex-direction:column;gap:2px}.updown button{width:36px;height:28px;padding:0!important;font-size:16px}
+.dayblock{margin:14px 0}.chart-wrap{margin:16px 0;background:var(--bg);border-radius:14px;padding:12px}
+#celebrateOverlay{z-index:20;align-items:center;text-align:center}
+.steps{margin:0 0 18px;padding-left:22px}.steps li{margin-bottom:6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-<div class="update-banner">UPDATED · v2.0 · Pick any order + supersets + celebrations fixed</div>
 <div class="wrap" id="chooser">
-  <div class="kicker">Garage session</div>
-  <h1 style="border-left:6px solid #ff8c00;padding-left:10px">Which workout?</h1>
-  <p class="note">3 full-body days. Allow notifications when asked. Tap the Lift alert to come back. If you leave the app, also start the Clock timer. This page cannot open itself.</p>
-  <section class="card daily">
-    <div class="set">Today, optional</div>
-    <label for="bodyWeight">Body weight (lb)</label>
-    <input id="bodyWeight" inputmode="decimal" placeholder="Skip if you want">
-    <label for="steps">Steps</label>
-    <input id="steps" inputmode="numeric" placeholder="Skip if you want">
-    <button class="confirm" id="saveDaily" type="button">Save weigh-in and steps</button>
-    <p class="note" id="dailyNote"></p>
-  </section>
+  <h1>Tap a workout to start</h1>
+  <p class="sub" id="packName"></p>
+  <div id="firstRun" class="card hidden" style="margin-bottom:16px">
+    <ol class="steps"><li>Tap a workout.</li><li>Tap an exercise, then Start.</li><li>Lift, tap how many reps you did. The app times your rest.</li></ol>
+    <p class="note" id="installTip" style="margin:0">First, keep it on your phone: tap <b>Share</b>, then <b>Add to Home Screen</b>, and open it from that icon.</p>
+  </div>
   <div id="workoutList"></div>
-  <button class="link" id="logBtn" type="button">Log</button>
-  <button class="link" id="editBtn" type="button">Edit workouts</button>
-  <button class="link" id="exportProgramBtn" type="button" style="border-color:#ff8c00;color:#ff8c00">Export program</button>
-  <button class="link" id="importProgramBtn" type="button" style="border-color:#ff8c00;color:#ff8c00">Import program</button>
-  <input type="file" id="importProgramFile" accept=".json" style="display:none">
-  <button class="link" id="progressBtn" type="button">Progress</button>
-  <button class="link" id="manualBtn" type="button">User manual</button>
-  <button class="link" id="errorLogBtn" type="button" style="border-color:#ff8c00;color:#ff8c00">Error log</button>
-<button class="link" id="backupBtn" type="button" style="border-color:#ff8c00;color:#ff8c00">Backup log now</button>
-<button class="link" id="fullBackupBtn" type="button">Full backup (one file)</button><button class="link" id="restoreBtn" type="button">Restore full backup</button><input type="file" id="restoreFile" accept=".json" style="display:none">
-<p class="note" id="backupStatus" style="margin-top:6px"></p>
+  <div class="pair"><button class="link" id="addBtn" type="button">Add workouts</button><button class="link" id="moreBtn" type="button">More</button></div>
+  <input type="file" id="addFile" accept=".zip,.json,application/zip,application/json" multiple class="hidden">
+  <p class="note" id="addStatus" role="status" style="margin-top:12px"></p>
 </div>
-<div class="wrap hidden" id="picker"><div class="kicker" id="pickerKicker">Workout</div><h1>Choose exercise</h1><p class="note">Tap one exercise. Tap two or more to superset them, in the order you tap.</p><div id="exList"></div><button class="confirm" id="startGroup" type="button" disabled>Tap an exercise</button><button class="link undo" type="button" disabled>Undo last set</button><button class="link" id="logPicker" type="button">Edit log</button><button class="link" id="homeBtn" type="button">Home (keeps progress)</button><button class="link" id="endPicker" type="button" style="border-color:#ff8c00;color:#ff8c00">End workout</button></div>
+<div class="overlay hidden" id="packOverlay"><div class="sheet"><h1>Your workouts</h1><p class="note">Pick one. It changes the days on your first screen. Your history stays.</p><div id="packList"></div><button class="go" id="pickFile" type="button">Add from a file</button><p class="hint">Pick the .zip or workout file you downloaded. No need to unzip.</p><button class="link" id="closePacks" type="button">Close</button></div></div>
+<div class="overlay hidden" id="moreOverlay"><div class="sheet"><h1>More</h1>
+  <div class="pair"><button class="link" id="logBtn" type="button">History</button><button class="link" id="progressBtn" type="button">Progress charts</button></div>
+  <button class="link" id="editBtn" type="button">Edit workouts</button>
+  <section class="daily" style="margin-top:18px"><h2 style="margin:0">Weigh-in and steps</h2><label for="bodyWeight">Body weight (lb)</label><input id="bodyWeight" inputmode="decimal" placeholder="Optional"><label for="steps">Steps</label><input id="steps" inputmode="numeric" placeholder="Optional"><button class="link" id="saveDaily" type="button">Save</button><p class="note" id="dailyNote"></p></section>
+  <h2 style="margin:10px 0 0">Keep your history safe</h2>
+  <button class="link" id="fullBackupBtn" type="button">Save a backup</button><button class="link" id="restoreBtn" type="button">Restore a backup</button><input type="file" id="restoreFile" accept=".json" class="hidden">
+  <button class="link" id="backupBtn" type="button">Export to spreadsheet</button><p class="note" id="backupStatus" style="margin-top:6px"></p>
+  <div class="pair"><button class="link" id="manualBtn" type="button">How it works</button><button class="link" id="errorLogBtn" type="button">Problem report</button></div>
+  <button class="go" id="closeMore" type="button">Done</button>
+</div></div>
+<div class="wrap hidden" id="picker"><div class="kicker" id="pickerKicker">Workout</div><h1>Tap an exercise</h1><p class="note" id="dayNote"></p><div id="exList"></div><button class="confirm" id="startGroup" type="button" disabled>Tap an exercise</button><button class="link undo" type="button" disabled>Undo last set</button><button class="link" id="logPicker" type="button">Fix a logged set</button><button class="link" id="homeBtn" type="button">Back (keeps your sets)</button><button class="link" id="endPicker" type="button">End workout</button></div>
 <div class="overlay hidden" id="celebrateOverlay"><div class="sheet"><div id="celebrateImg" style="font-size:96px">🎉</div><h1 id="celebrateText">Nice work!</h1><p class="note" id="celebrateSub"></p></div></div>
-<div class="wrap hidden" id="session"><div class="kicker" id="kicker">Session</div><h1 id="title">Workout</h1><section class="card"><div class="set" id="setLabel">Set</div><select class="exercise" id="exercise" aria-label="Exercise" style="font-size:26px"></select><input class="namebox hidden" id="newName" placeholder="New exercise name" style="box-sizing:border-box;width:100%;padding:10px;margin-bottom:8px"><div class="target" id="target">8–12 controlled reps. Full range, no rush.</div><div class="row"><button class="step" id="minus" type="button">−5</button><div class="weight" id="weight">—</div><button class="step" id="plus" type="button">+5</button></div><input class="reps" id="reps" inputmode="numeric" placeholder="Reps"><div class="pad" id="pad"></div><p class="note" id="lastTime" style="margin:10px 0 0"></p><button class="confirm" id="confirm" type="button">Confirm reps</button><button class="link undo" type="button" disabled>Undo last set</button><div style="display:flex;gap:8px;margin-top:8px"><button class="link" id="logDuring" type="button" style="flex:1">Edit log</button><button class="link" id="switchBtn" type="button" style="flex:1">Exercise list</button></div><div style="display:flex;gap:8px;margin-top:8px"><button class="link" id="endBtn" type="button" style="flex:1;border-color:#ff8c00;color:#ff8c00">End workout</button></div></section></div>
-<div class="overlay hidden" id="restOverlay"><div class="sheet"><div class="kicker">Next lift begins in</div><div class="timer" id="timer">2:00</div><h1 id="nextName">Next</h1><p class="note">If you switch apps, start the Clock timer for this same rest. Tap the Lift notification to return.</p><button class="go" id="liftNow" type="button">Start lift now</button><button class="link undo" type="button" disabled>Undo last set</button></div></div>
+<div class="wrap hidden" id="session"><div class="kicker" id="kicker">Session</div><h1 id="title">Workout</h1><section class="card"><div class="set" id="setLabel">Set</div><select class="exercise" id="exercise" aria-label="Exercise" style="font-size:26px"></select><input class="namebox hidden" id="newName" placeholder="New exercise name" style="box-sizing:border-box;width:100%;padding:10px;margin-bottom:8px"><div class="target" id="target">8–12 controlled reps. Full range, no rush.</div><div class="row"><button class="step" id="minus" type="button">−5</button><div class="weight" id="weight">—</div><button class="step" id="plus" type="button">+5</button></div><p class="hint">Weight in pounds. No weight? Leave it at 0.</p><input class="reps" id="reps" inputmode="numeric" placeholder="Reps you did" aria-label="Reps you did"><div class="pad" id="pad"></div><p class="note" id="lastTime" style="margin:10px 0 0"></p><button class="confirm" id="confirm" type="button">Done with this set</button><button class="link undo" type="button" disabled>Undo last set</button><div style="display:flex;gap:8px;margin-top:8px"><button class="link" id="logDuring" type="button" style="flex:1">Fix a set</button><button class="link" id="switchBtn" type="button" style="flex:1">Exercise list</button></div><div style="display:flex;gap:8px;margin-top:8px"><button class="link" id="endBtn" type="button" style="flex:1">End workout</button></div></section></div>
+<div class="overlay hidden" id="restOverlay"><div class="sheet"><h2 style="margin:0;text-align:center">Rest</h2><div class="timer" id="timer">2:00</div><h1 id="nextName">Next</h1><p class="note">Keep this screen open to hear the alarm.</p><button class="go" id="liftNow" type="button">Skip rest</button><button class="link undo" type="button" disabled>Undo last set</button></div></div>
 <div class="overlay hidden" id="logOverlay"><div class="sheet"><div class="kicker">Saved on this device</div><h1>Log</h1><div id="dailyList"></div><div id="logList"></div><button class="go" id="downloadBtn" type="button">Save log as CSV (dated)</button>
-<button class="link" id="importBtn" type="button">Import garage-log.csv</button>
+<button class="link" id="importBtn" type="button">Import a spreadsheet export</button>
 <input type="file" id="importFile" accept=".csv" style="display:none"><button class="link" id="closeLog" type="button">Close</button></div></div>
 
 <div class="overlay hidden" id="progressOverlay"><div class="sheet">
@@ -64,39 +97,14 @@ select{width:100%;font-size:18px;padding:10px;border-radius:10px;background:#e7f
   <button class="link" id="closeProgress" type="button">Close</button>
 </div></div>
 
-<div class="overlay hidden" id="manualOverlay"><div class="sheet">
-  <div class="kicker">Garage Session</div>
-  <h1>User manual</h1>
-  <div style="line-height:1.45;font-size:16px">
-    <p><b>Start a workout</b><br>Tap a workout name, then tap the exercise you want and press Start. Adjust weight with +5 / −5, tap a rep button or type the number, then confirm.</p>
-    <p><b>Live edits during a set</b><br>Pick the exercise from the drop-down before confirming if you switch lifts. Use <b>Exercise list</b> to change exercises at any time; finished sets are kept. Use <b>Edit log</b> to fix earlier sets. <b>End workout</b> returns home and clears the active session.</p>
-    <p><b>Supersets</b><br>Tap two or more exercises before pressing Start. They rotate set by set, and rest starts after each round.</p>
-    <p><b>Extra or missed sets</b><br>Tap a finished exercise to add another set. The workout stays open until you tap <b>Finish workout</b>.</p>
-    <p><b>Progression</b><br>When every set of an exercise reaches its goal reps (12 unless you change it under Edit workouts), the next suggested weight increases by 5 lb.</p>
-    <p><b>Daily log</b><br>Optional body weight and steps on the home screen. Charts and history live under Progress and Log.</p>
-    <p><b>Edit workouts</b><br>Rename workouts, reorder/add/delete exercises, add or delete whole workouts. Changes apply to new sessions.</p>
-    <p><b>Exercise names</b><br>Choose from the drop-down, or pick <b>+ Add new exercise</b> to type your own.</p>
-    <p><b>Backup</b><br>Data stays on this device. Use Backup log now or Save log as CSV to export. Import restores from a previous CSV.</p>
-    <p><b>Undo and End</b><br><b>Undo last set</b> removes the set you just confirmed. End workout needs two taps.</p>
-    <p><b>Full backup</b><br>Saves your log, workouts and weigh-ins in one file. Restore replaces what is on this device.</p>
-    <p><b>Error log</b><br>Orange button on home screen. Records uncaught errors. Use it if something stops working and share the entries.</p>
-  </div>
-  <h2 style="margin-top:20px">Change log</h2>
-  <div style="line-height:1.45;font-size:15px">
-    <p><b>v2.0</b> — Choose exercises in any order. Supersets. Celebration screen fixed. Weight changes carry to the next set. Add sets to finished exercises. Editable goal reps. Rep buttons, last time’s results, clock-based rest timer. One-file backup and restore, undo, two-tap End, rest time per exercise, screen stays on where supported. Exercise drop-downs with add-your-own.</p>
-    <p><b>v1.9</b> — Fixed Switch exercise button (handler was broken/missing). Restored End workout, Confirm reps, +5/−5, and Edit log handlers. Full session flow verified.</p>
-    <p><b>v1.8</b> — Error log added (orange button). Captures uncaught errors and unhandled promise rejections. View / clear from home screen. Full test pass: A/B/C buttons, start/end workout, progress, edit, manual, export/import, 220px chart all confirmed.</p>
-    <p><b>v1.7</b> — Export program and Import program buttons. Downloads / loads the current A/B/C day workouts as JSON. Orange banner strengthened. Fixed truncated script that hid workout buttons.</p>
-    <p><b>v1.6</b> — Lift progress chart locked to 220px height so it fits the page. No endless scroll.</p>
-    <p><b>v1.5</b> — End workout button fixed. Progress button binding restored. Removed unreliable confirm dialogs. Works on PC, iPhone, and iPad.</p>
-    <p><b>v1.4</b> — Exercise progress chart scales tightly to actual weights (5 lb steps). No more long empty scroll.</p>
-    <p><b>v1.3</b> — Removed automatic CSV download/popup after each set so celebration is not blocked. Manual backup still available.</p>
-    <p><b>v1.2</b> — Live exercise name edit, Switch exercise button for reordering, End workout button, final exercise complete announcement.</p>
-    <p><b>v1.1</b> — Switched default program to 3 full-body workouts. All workouts fully editable (add/delete/rename days and exercises). Dynamic home buttons.</p>
-    <p><b>v1.0</b> — Original 4-day split, set logging, rest timer, progress charts, CSV backup/import.</p>
-  </div>
-  <button class="link" id="closeManual" type="button" style="margin-top:16px">Close</button>
-</div></div>
+<div class="overlay hidden" id="manualOverlay"><div class="sheet"><h1>How it works</h1>
+<p><b>Start.</b> Tap a workout, tap an exercise, tap Start.</p>
+<p><b>Log a set.</b> Set the weight with +5 and −5, tap your reps, then Done with this set.</p>
+<p><b>Superset.</b> Tap two or more exercises before Start. They take turns.</p>
+<p><b>Going up.</b> Hit the goal reps (12 unless you change it) on every set and the app suggests 5 lb more next time.</p>
+<p><b>New workouts.</b> Add workouts on the first screen, then pick your downloaded .zip.</p>
+<p><b>Your data</b> stays on this device. Save a backup now and then, under More.</p>
+<button class="go" id="closeManual" type="button">Got it</button></div></div>
 
 
 <div class="overlay hidden" id="errorLogOverlay"><div class="sheet">
@@ -471,45 +479,6 @@ $('editList').onchange=e=>{
 };
 $('saveProgram').onclick=()=>{readEdit();save();renderWorkoutButtons();$('editOverlay').classList.add('hidden');};
 
-$('exportProgramBtn').onclick=()=>{
-  const data = {
-    exported: new Date().toISOString(),
-    program: PROGRAM
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'garage-program-' + new Date().toISOString().slice(0,10) + '.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-};
-
-$('importProgramBtn').onclick=()=>$('importProgramFile').click();
-$('importProgramFile').onchange=e=>{
-  const file=e.target.files[0];
-  if(!file) return;
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const data=JSON.parse(reader.result);
-      const prog=data.program||data;
-      if(prog && typeof prog==='object' && Object.keys(prog).length){
-        PROGRAM=prog;
-        save();
-        renderWorkoutButtons();
-        alert('Program imported. Home screen updated.');
-      }else{
-        alert('No valid program found in file.');
-      }
-    }catch(err){
-      alert('Could not read program file.');
-    }
-  };
-  reader.readAsText(file);
-  e.target.value='';
-};
 $('resetProgram').onclick=()=>{PROGRAM=JSON.parse(JSON.stringify(DEFAULT_PROGRAM));save();renderWorkoutButtons();$('editOverlay').classList.add('hidden');};
 
 
@@ -833,6 +802,104 @@ document.getElementById('chooser').onclick=e=>{
   if(b&&b.dataset.name) start(b.dataset.name);
 };
 
+renderWorkoutButtons();
+
+/* ---- new-user layer: add workouts from a zip, pick by name ---- */
+const STARTER={name:'Starter: 3 full-body days',description:'The workouts the app comes with.',program:DEFAULT_PROGRAM};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clean=t=>String(t==null?'':t).replace(/[<>"]/g,'').trim().slice(0,400);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const library=()=>[...(state.library||[]),STARTER];
+function readPack(text,file){
+  const data=JSON.parse(text),src=data.program||data,program={};
+  if(!src||typeof src!=='object'||Array.isArray(src))return null;
+  for(const [day,v] of Object.entries(src)){
+    if(!v||!Array.isArray(v.exercises))continue;
+    const ex=v.exercises.filter(e=>Array.isArray(e)&&clean(e[0])).map(e=>{const out=[clean(e[0]),Math.min(20,Math.max(1,+e[1]||3)),Math.min(900,Math.max(0,+e[2]||90))];if(+e[3])out.push(Math.min(100,+e[3]));return out;});
+    if(!ex.length||!clean(day))continue;
+    program[clean(day)]={exercises:ex};
+    if(v.note)program[clean(day)].note=clean(v.note);
+  }
+  if(!Object.keys(program).length)return null;
+  return {name:clean(data.pack)||clean(file.replace(/^.*\//,'').replace(/\.json$/i,'')),description:clean(data.description),program:program};
+}
+async function unzip(buf){
+  const v=new DataView(buf),bytes=new Uint8Array(buf),text=new TextDecoder();
+  let end=buf.byteLength-22;
+  while(end>=0&&v.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw new Error('not a zip');
+  let at=v.getUint32(end+16,true);const out=[];
+  for(let n=v.getUint16(end+10,true);n>0;n--){
+    const method=v.getUint16(at+10,true),size=v.getUint32(at+20,true),nameLen=v.getUint16(at+28,true),local=v.getUint32(at+42,true);
+    const name=text.decode(bytes.subarray(at+46,at+46+nameLen));
+    at+=46+nameLen+v.getUint16(at+30,true)+v.getUint16(at+32,true);
+    if(!/\.json$/i.test(name)||/(^|\/)(__MACOSX|\._)/.test(name))continue;
+    const start=local+30+v.getUint16(local+26,true)+v.getUint16(local+28,true),raw=bytes.slice(start,start+size);
+    if(method===0)out.push([name,text.decode(raw)]);
+    else if(method===8)out.push([name,await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()]);
+  }
+  return out.sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
+}
+async function addFiles(files){
+  const found=[];let bad=0;
+  for(const f of files){
+    try{
+      const list=/\.zip$/i.test(f.name)||/zip/.test(f.type)?await unzip(await f.arrayBuffer()):[[f.name,await f.text()]];
+      for(const [name,text] of list){try{const p=readPack(text,name);if(p)found.push(p);else bad++;}catch(e){bad++;}}
+    }catch(e){bad++;logError(e.message,'add workouts');}
+  }
+  if(!found.length){$('packOverlay').classList.add('hidden');$('addStatus').textContent='No workouts in that file. Pick the .zip or .json you got with your workouts.';return;}
+  keepCurrent();
+  state.library=[...(state.library||[]).filter(old=>!found.some(p=>p.name===old.name)),...found];
+  save();
+  if(found.length===1)usePack(found[0]);
+  else{$('addStatus').textContent='Added '+found.length+' workouts.';showPacks();}
+}
+// Days the person has edited are saved as their own entry before anything replaces them.
+function keepCurrent(){
+  if(library().some(p=>same(p.program,PROGRAM)))return;
+  state.library=[...(state.library||[]).filter(p=>p.name!=='My edited workouts'),{name:'My edited workouts',description:'Your own changes, saved before you switched.',program:clone(PROGRAM)}];
+}
+function usePack(p){
+  keepCurrent();
+  PROGRAM=clone(p.program);
+  state.active=null;queue=[];undoStack=[];markUndo();
+  save();renderWorkoutButtons();
+  $('packOverlay').classList.add('hidden');
+  $('addStatus').textContent='Now using '+p.name+'.';
+  window.scrollTo(0,0);
+}
+function showPacks(){
+  const list=library();
+  $('packList').innerHTML=list.map((p,i)=>{const on=same(p.program,PROGRAM);return '<button class="pick'+(on?' sel':'')+'" type="button" data-pack="'+i+'">'+esc(p.name)+(on?' (in use)':'')+'<small>'+esc(Object.keys(p.program).join(', '))+'</small></button>';}).join('');
+  $('packOverlay').classList.remove('hidden');
+}
+$('addBtn').onclick=()=>{if((state.library||[]).length)showPacks();else $('addFile').click();};
+$('pickFile').onclick=()=>$('addFile').click();
+$('addFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f);};
+$('packList').onclick=e=>{const b=e.target.closest('button');if(b)usePack(library()[+b.dataset.pack]);};
+$('closePacks').onclick=()=>$('packOverlay').classList.add('hidden');
+$('moreBtn').onclick=()=>$('moreOverlay').classList.remove('hidden');
+$('closeMore').onclick=()=>$('moreOverlay').classList.add('hidden');
+// Home: highlight the day after the last one logged, and the first-time card until a set exists.
+const baseButtons=renderWorkoutButtons;
+function decorateHome(){
+  const days=Object.keys(PROGRAM),last=state.sets.length?state.sets[state.sets.length-1].session:null;
+  const open=state.active&&days.includes(state.active.name)?state.active.name:null;
+  const next=open||days[(days.indexOf(last)+1)%days.length];
+  document.querySelectorAll('#workoutList .pick').forEach(b=>b.classList.toggle('next',b.dataset.name===next.replace(/"/g,'')));
+  const used=library().find(p=>same(p.program,PROGRAM));
+  $('packName').textContent=(used?used.name:'Your own workouts')+'. The orange one is up next.';
+  $('firstRun').classList.toggle('hidden',!!state.sets.length);
+  $('installTip').classList.toggle('hidden',!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches));
+}
+renderWorkoutButtons=function(){baseButtons();decorateHome();};
+const baseHome=goHome;
+goHome=function(){baseHome();decorateHome();};
+$('homeBtn').onclick=goHome;
+const basePicker=drawPicker;
+drawPicker=function(){basePicker();const d=PROGRAM[sessionName];$('dayNote').textContent=(d&&d.note)||'Pick one, or two or more to take turns (a superset).';};
+for(const id of ['closeEdit','saveProgram'])$(id).addEventListener('click',()=>renderWorkoutButtons());
 renderWorkoutButtons();
 </script>
 </body></html>
