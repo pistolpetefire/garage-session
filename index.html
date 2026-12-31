@@ -1017,7 +1017,8 @@ textarea.finp{min-height:80px;resize:none}
 const API=(location.hostname.endsWith('workers.dev')?'':'https://garage-food.nicetprep.workers.dev')+'/api';
 const DEF={kcal:2000,protein:150,fiber:20,carbs:0,fat:0,addBurn:1,stepBase:5000,stepCal:1};
 const NUT=[['kcal','Calories',''],['protein','Protein','g'],['carbs','Carbs','g'],['fat','Fat','g'],['fiber','Fiber','g']];
-const STARTER=[{key:'morning shake',name:'Morning shake',sub:'Muscle Milk Pro, 2 scoops + 5g creatine',kcal:310,protein:50,carbs:17,fat:5,fiber:1,count:0,last:0,starter:1}];
+const STARTER=[{key:'morning shake',name:'Morning shake',sub:'Muscle Milk Pro, 2 scoops + 5g creatine',kcal:310,protein:50,carbs:17,fat:5,fiber:1,count:0,last:0,starter:1},
+  {key:'coffee creamer, 5 servings',name:'Coffee creamer, 5 servings',sub:'Coffee mate Zero Sugar, 5 tbsp',kcal:50,protein:0,carbs:0,fat:5,fiber:0,count:0,last:0,starter:1}];
 const MET=5;
 const n0=v=>{const x=Number(v);return isFinite(x)&&x>0?x:0};
 const fmt=v=>Math.round(v).toLocaleString('en-US');
