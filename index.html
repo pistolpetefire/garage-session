@@ -1219,7 +1219,7 @@ if(wl&&!$('foodBtn')){const b=document.createElement('button');b.className='pick
 summary();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)summary()});
 // For the sync helper: today's totals for the widget, and a redraw after other devices' changes.
-window.GF={leftFor,todayL,redraw(){summary();if(!$('foodOverlay').classList.contains('hidden'))render()}};
+window.GF={leftFor,todayL,weightOn,redraw(){summary();if(!$('foodOverlay').classList.contains('hidden'))render()}};
 })();
 </script>
 <!-- ===== Sync between devices ===== -->
@@ -1291,6 +1291,7 @@ function todaySum(){if(!window.GF)return null;const d=GF.todayL(),r=GF.leftFor(d
   return {date:d,goal:r.tg.kcal,add:r.add,left:Math.round(r.left),burn:Math.round(r.burn),addBurn:!!r.tg.addBurn,
     eaten:{kcal:Math.round(r.t.kcal),protein:Math.round(r.t.protein),carbs:Math.round(r.t.carbs),fat:Math.round(r.t.fat),fiber:Math.round(r.t.fiber)},
     targets:{protein:r.tg.protein,fiber:r.tg.fiber,carbs:r.tg.carbs||0,fat:r.tg.fat||0},
+    tz:(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return ''}})(),stepCal:r.tg.stepCal?1:0,stepBase:Number(r.tg.stepBase)||0,wt:GF.weightOn?GF.weightOn(d):180,
     steps:Math.round(Number((state.days||{})[d]?.steps)||0),workouts:r.wo.map(w=>({name:w.name,min:w.min,kcal:w.kcal})),
     meals:ms.slice(-12).map(m=>({name:String(m.name||'Meal').slice(0,40),kcal:Math.round(Number(m.kcal)||0),ts:m.ts||0}))}}
 
