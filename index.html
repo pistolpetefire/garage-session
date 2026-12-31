@@ -1017,7 +1017,7 @@ textarea.finp{min-height:80px;resize:none}
 const API=(location.hostname.endsWith('workers.dev')?'':'https://garage-food.nicetprep.workers.dev')+'/api';
 const DEF={kcal:2000,protein:150,fiber:20,carbs:0,fat:0,addBurn:1,stepBase:5000,stepCal:1};
 const NUT=[['kcal','Calories',''],['protein','Protein','g'],['carbs','Carbs','g'],['fat','Fat','g'],['fiber','Fiber','g']];
-const STARTER=[{key:'morning shake',name:'Morning shake',sub:'Muscle Milk Pro, 2 scoops + 5g creatine',kcal:310,protein:50,carbs:17,fat:5,fiber:1,count:0,last:0,starter:1},
+const STARTER=[{key:'morning shake',name:'Morning shake',sub:'Muscle Milk Pro, 2 scoops + 5g creatine',kcal:300,protein:50,carbs:17,fat:4.5,fiber:3,count:0,last:0,starter:1,old:{kcal:310,fiber:1}},
   {key:'coffee creamer, 5 servings',name:'Coffee creamer, 5 servings',sub:'Coffee mate Zero Sugar, 5 tbsp',kcal:50,protein:0,carbs:0,fat:5,fiber:0,count:0,last:0,starter:1}];
 const MET=5;
 const n0=v=>{const x=Number(v);return isFinite(x)&&x>0?x:0};
@@ -1163,7 +1163,8 @@ $('fMeals').onclick=e=>{const b=e.target.closest('.fmeal');if(!b)return;const m=
   $('frTitle').textContent='Edit meal';show('foodReview');drawDraft()};
 
 /* ----- saved meals ----- */
-function drawSaved(){const f=F();const list=[...f.saved,...STARTER.filter(s=>!f.saved.some(x=>x.key===s.key))].filter(x=>!x.hidden)
+function fixOld(){const f=F();f.saved=f.saved.map(y=>{const st=STARTER.find(x=>x.key===y.key&&x.old);return st&&!y.hidden&&y.kcal===st.old.kcal&&y.fiber===st.old.fiber?Object.assign({},y,{kcal:st.kcal,protein:st.protein,carbs:st.carbs,fat:st.fat,fiber:st.fiber,sub:st.sub}):y})}
+function drawSaved(){fixOld();const f=F();const list=[...f.saved,...STARTER.filter(s=>!f.saved.some(x=>x.key===s.key))].filter(x=>!x.hidden)
   .sort((a,b)=>(b.starter||0)-(a.starter||0)||(b.count>1)-(a.count>1)||b.last-a.last);
   $('fsList').innerHTML=list.length?list.map(x=>'<div style="display:flex;align-items:center"><button class="fmeal" type="button" data-k="'+esc(x.key)+'">'+(x.thumb&&/^data:image\/jpeg;base64,/.test(x.thumb)?'<img class="th" alt="" src="'+esc(x.thumb)+'">':'')+'<span class="mid"><span class="nm">'+esc(x.name)+'</span><span class="sb">'+(x.sub?esc(x.sub)+' · ':'')+'P '+fmt(n0(x.protein))+'g'+(x.count>1?' · '+fmt(x.count)+' times':'')+'</span></span><span class="k">'+fmt(n0(x.kcal))+'</span></button><button class="fx" type="button" data-x="'+esc(x.key)+'" aria-label="Remove '+esc(x.name)+'">×</button></div>').join('')
     :'<p class="note">Meals you log land here, so the next time takes one tap.</p>'}
