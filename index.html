@@ -1218,6 +1218,132 @@ const wl=$('workoutList');
 if(wl&&!$('foodBtn')){const b=document.createElement('button');b.className='pick food';b.type='button';b.id='foodBtn';b.innerHTML='Food today<small id="foodSum"></small>';b.onclick=openFood;wl.parentNode.insertBefore(b,wl.nextSibling)}
 summary();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)summary()});
+// For the sync helper: today's totals for the widget, and a redraw after other devices' changes.
+window.GF={leftFor,todayL,redraw(){summary();if(!$('foodOverlay').classList.contains('hidden'))render()}};
+})();
+</script>
+<!-- ===== Sync between devices ===== -->
+<style>
+.scode{font:700 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-align:center;margin:6px 0 4px;user-select:all;-webkit-user-select:all}
+.sstat{text-align:center;margin:0 0 6px}
+#syncOverlay input{width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:600 20px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
+#syncOverlay h2{margin:22px 0 4px;font-size:18px}
+#syncOverlay .err{color:#ffb4a8}
+</style>
+<div class="overlay hidden" id="syncOverlay" style="z-index:12"><div class="sheet">
+  <h1>Sync your devices</h1>
+  <div id="syOff">
+    <p class="note">Keep workouts, weigh-ins, steps and food the same on your iPhone and iPad. Each person in your family gets their own sync code.</p>
+    <button class="go" id="syStart" type="button">Start syncing</button>
+    <h2>Already syncing on another device?</h2>
+    <p class="note" style="margin:0">Type the code it shows. What's on this device is added in, nothing is removed.</p>
+    <input id="syCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD EFGH JKLM" aria-label="Sync code">
+    <button class="link" id="syJoin" type="button">Join</button>
+  </div>
+  <div id="syOn" class="hidden">
+    <p class="note" style="margin:0 0 4px;text-align:center">Your sync code</p>
+    <div class="scode" id="syShow"></div>
+    <p class="note sstat" id="syStat"></p>
+    <p class="note">On your other device, open More, then Sync your devices, then type this code under Join. Keep it to yourself: anyone with it sees your log.</p>
+    <button class="link" id="syNow" type="button">Sync now</button>
+    <h2>Home Screen widget</h2>
+    <p class="note" style="margin:0">Type the 6-digit number your Calories widget shows.</p>
+    <input id="syPin" inputmode="numeric" autocomplete="off" placeholder="123 456" aria-label="Widget number">
+    <button class="link" id="syLink" type="button">Link widget</button>
+    <button class="link" id="syStop" type="button" style="margin-top:22px">Stop syncing on this device</button>
+  </div>
+  <p class="note" id="syMsg" style="margin-top:12px"></p>
+  <button class="go" id="syClose" type="button">Done</button>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const API=(location.hostname.endsWith('workers.dev')?'':'https://garage-food.nicetprep.workers.dev')+'/api';
+const KEY='garage-sync',BASE='garage-sync-base';
+let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+let base={};try{base=JSON.parse(localStorage.getItem(BASE)||'{}')||{}}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));localStorage.setItem(BASE,JSON.stringify(base))}catch(e){}};
+const fmtCode=c=>c?c.match(/.{1,4}/g).join(' '):'';
+const cleanCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function hash(v){const s=JSON.stringify(v)??'';let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+s.length.toString(36)}
+
+// The log as separate entries, so two devices can add to it at the same time.
+const SKIP={active:1,sets:1,days:1,weights:1,food:1};
+function flat(s){const o={},seen={};
+  for(const x of s.sets||[]){let k='s:'+[x.date,x.session,x.exercise,x.set,x.t||''].join('|');seen[k]=(seen[k]||0)+1;if(seen[k]>1)k+='#'+seen[k];o[k]=x}
+  for(const [d,v] of Object.entries(s.days||{}))o['d:'+d]=v;
+  for(const [k,v] of Object.entries(s.weights||{}))o['w:'+k]=v;
+  const f=s.food||{};for(const m of f.meals||[])if(m&&m.id)o['m:'+m.id]=m;for(const v of f.saved||[])if(v&&v.key)o['v:'+v.key]=v;
+  for(const [k,v] of Object.entries(f))if(!['meals','saved'].includes(k))o['f:'+k]=v;
+  for(const [k,v] of Object.entries(s))if(!SKIP[k]&&v!==undefined)o['x:'+k]=v;
+  return o}
+function unflat(o,cur){const s={active:cur.active,sets:[],days:{},weights:{},food:{meals:[],saved:[]}};
+  const old=flat(cur),order=Object.keys(old).filter(k=>k[0]==='s'&&k in o),have=new Set(order);
+  for(const k of Object.keys(o))if(k.startsWith('s:')&&!have.has(k))order.push(k);
+  s.sets=order.map(k=>o[k]).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  for(const [k,v] of Object.entries(o)){const p=k.slice(0,2),r=k.slice(2);
+    if(p==='d:')s.days[r]=v;else if(p==='w:')s.weights[r]=v;else if(p==='m:')s.food.meals.push(v);else if(p==='v:')s.food.saved.push(v);
+    else if(p==='f:')s.food[r]=v;else if(p==='x:')s[r]=v}
+  s.food.meals.sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.ts||0)-(b.ts||0));
+  return s}
+function todaySum(){if(!window.GF)return null;const d=GF.todayL(),r=GF.leftFor(d);
+  const ms=(state.food&&state.food.meals||[]).filter(m=>m.date===d).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  return {date:d,goal:r.tg.kcal,add:r.add,left:Math.round(r.left),burn:Math.round(r.burn),addBurn:!!r.tg.addBurn,
+    eaten:{kcal:Math.round(r.t.kcal),protein:Math.round(r.t.protein),carbs:Math.round(r.t.carbs),fat:Math.round(r.t.fat),fiber:Math.round(r.t.fiber)},
+    targets:{protein:r.tg.protein,fiber:r.tg.fiber,carbs:r.tg.carbs||0,fat:r.tg.fat||0},
+    steps:Math.round(Number((state.days||{})[d]?.steps)||0),workouts:r.wo.map(w=>({name:w.name,min:w.min,kcal:w.kcal})),
+    meals:ms.slice(-12).map(m=>({name:String(m.name||'Meal').slice(0,40),kcal:Math.round(Number(m.kcal)||0),ts:m.ts||0}))}}
+
+const _save=save;let timer=0,busy=false,again=false;
+save=function(){_save();if(cfg.code){clearTimeout(timer);timer=setTimeout(sync,2500)}};
+function refreshUI(){try{PROGRAM=state.program||PROGRAM}catch(e){}
+  try{if(!queue.length){renderWorkoutButtons();fillDaily()}}catch(e){}
+  try{window.GF&&GF.redraw()}catch(e){}}
+function stat(t){const el=$('syStat');if(el)el.textContent=t}
+function ago(){if(!cfg.at)return'Not synced yet';const m=Math.round((Date.now()-cfg.at)/60000);return 'Synced '+(m<1?'just now':m===1?'1 minute ago':m<60?m+' minutes ago':'at '+new Date(cfg.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}
+async function post(path,body){const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The sync helper didn\u2019t answer. Try again.');return j}
+async function sync(){
+  if(!cfg.code)return;if(busy){again=true;return}busy=true;again=false;
+  try{
+    const snap=flat(state),sum=todaySum();if(sum)snap['z:sum']=sum;
+    const put={},del=[];
+    for(const [k,v] of Object.entries(snap))if(base[k]!==hash(v))put[k]=v;
+    for(const k of Object.keys(base))if(!(k in snap))del.push(k);
+    if(!cfg.rev){try{localStorage.setItem('garage-presync-backup',JSON.stringify({saved:new Date().toISOString(),state}))}catch(e){}}
+    const res=await post('/sync',{code:cfg.code,since:cfg.rev||0,put,del});
+    const now=flat(state),touched=new Set();
+    for(const k of new Set([...Object.keys(now),...Object.keys(snap)]))if(k!=='z:sum'&&hash(now[k])!==hash(snap[k]))touched.add(k);
+    for(const k of Object.keys(put))base[k]=hash(put[k]);for(const k of del)delete base[k];
+    let changed=false;
+    for(const [k,v] of Object.entries(res.put||{})){base[k]=hash(v);if(k==='z:sum'||touched.has(k))continue;if(hash(now[k])!==base[k]){now[k]=v;changed=true}}
+    for(const k of res.del||[]){delete base[k];if(touched.has(k))continue;if(k in now){delete now[k];changed=true}}
+    if(changed){state=unflat(now,state);_save();refreshUI()}
+    cfg.rev=res.rev;cfg.at=Date.now();keep();stat(ago());$('syMsg').textContent='';
+    if(touched.size)again=true;
+  }catch(e){stat('Couldn\u2019t sync just now. Your changes are saved on this device and will sync later.')}
+  finally{busy=false;if(again)setTimeout(sync,500)}
+}
+function draw(){const on=!!cfg.code;$('syOff').classList.toggle('hidden',on);$('syOn').classList.toggle('hidden',!on);
+  if(on){$('syShow').textContent=fmtCode(cfg.code);stat(ago())}}
+async function start(code){
+  $('syMsg').textContent='';
+  try{if(!code)code=(await post('/sync/new',{})).code;cfg={code,rev:0};base={};keep();draw();stat('Syncing\u2026');await sync()}
+  catch(e){$('syMsg').textContent=e.message}
+}
+$('syStart').onclick=()=>start('');
+$('syJoin').onclick=()=>{const c=cleanCode($('syCode').value);if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){$('syMsg').textContent='A sync code has 12 letters and numbers, with no O, I, 0 or 1. Check it and try again.';return}start(c)};
+$('syNow').onclick=()=>{stat('Syncing\u2026');sync()};
+$('syLink').onclick=async()=>{const pin=$('syPin').value.replace(/\D/g,'');if(pin.length!==6){$('syMsg').textContent='Type the 6-digit number your widget shows.';return}
+  try{await sync();await post('/sync/link',{code:cfg.code,pin});$('syPin').value='';$('syMsg').textContent='Widget linked. It shows your totals the next time it refreshes, or tap its refresh button.'}
+  catch(e){$('syMsg').textContent=e.message}};
+let stopArm=0;$('syStop').onclick=()=>{if(Date.now()-stopArm>4000){stopArm=Date.now();$('syStop').textContent='Tap again to stop syncing here';return}
+  cfg={};base={};keep();$('syStop').textContent='Stop syncing on this device';draw();$('syMsg').textContent='This device stopped syncing. Everything stays on it.'};
+$('syClose').onclick=()=>$('syncOverlay').classList.add('hidden');
+const more=$('fullBackupBtn');
+if(more&&!$('syncBtn')){const b=document.createElement('button');b.className='link';b.type='button';b.id='syncBtn';b.textContent='Sync your devices';b.onclick=()=>{draw();$('syncOverlay').classList.remove('hidden');$('syMsg').textContent='';if(cfg.code)sync()};more.parentNode.insertBefore(b,more)}
+if(cfg.code)setTimeout(sync,800);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg.code)sync()});
+setInterval(()=>{if(!document.hidden&&cfg.code)sync()},120000);
 })();
 </script>
 </body></html>
