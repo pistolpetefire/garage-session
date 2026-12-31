@@ -1336,8 +1336,9 @@ $('syNow').onclick=()=>{stat('Syncing\u2026');sync()};
 $('syLink').onclick=async()=>{const pin=$('syPin').value.replace(/\D/g,'');if(pin.length!==6){$('syMsg').textContent='Type the 6-digit number your widget shows.';return}
   try{await sync();await post('/sync/link',{code:cfg.code,pin});$('syPin').value='';$('syMsg').textContent='Widget linked. It shows your totals the next time it refreshes, or tap its refresh button.'}
   catch(e){$('syMsg').textContent=e.message}};
-let stopArm=0;$('syStop').onclick=()=>{if(Date.now()-stopArm>4000){stopArm=Date.now();$('syStop').textContent='Tap again to stop syncing here';return}
-  cfg={};base={};keep();$('syStop').textContent='Stop syncing on this device';draw();$('syMsg').textContent='This device stopped syncing. Everything stays on it.'};
+let stopArm=0,stopT=0;const stopLabel=()=>{$('syStop').textContent='Stop syncing on this device'};
+$('syStop').onclick=()=>{if(Date.now()-stopArm>10000){stopArm=Date.now();$('syStop').textContent='Tap again to stop syncing here';clearTimeout(stopT);stopT=setTimeout(stopLabel,10000);return}
+  clearTimeout(stopT);stopArm=0;cfg={};base={};keep();stopLabel();draw();$('syMsg').textContent='This device stopped syncing. Everything stays on it.'};
 $('syClose').onclick=()=>$('syncOverlay').classList.add('hidden');
 const more=$('fullBackupBtn');
 if(more&&!$('syncBtn')){const b=document.createElement('button');b.className='link';b.type='button';b.id='syncBtn';b.textContent='Sync your devices';b.onclick=()=>{draw();$('syncOverlay').classList.remove('hidden');$('syMsg').textContent='';if(cfg.code)sync()};more.parentNode.insertBefore(b,more)}
