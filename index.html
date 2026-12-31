@@ -1317,7 +1317,7 @@ async function sync(){
     let changed=false;
     for(const [k,v] of Object.entries(res.put||{})){base[k]=hash(v);if(k==='z:sum'||touched.has(k))continue;if(hash(now[k])!==base[k]){now[k]=v;changed=true}}
     for(const k of res.del||[]){delete base[k];if(touched.has(k))continue;if(k in now){delete now[k];changed=true}}
-    if(changed){state=unflat(now,state);_save();refreshUI()}
+    if(changed){state=unflat(now,state);refreshUI();_save()}
     cfg.rev=res.rev;cfg.at=Date.now();keep();stat(ago());$('syMsg').textContent='';
     if(touched.size)again=true;
   }catch(e){stat('Couldn\u2019t sync just now. Your changes are saved on this device and will sync later.')}
@@ -1327,7 +1327,17 @@ function draw(){const on=!!cfg.code;$('syOff').classList.toggle('hidden',on);$('
   if(on){$('syShow').textContent=fmtCode(cfg.code);stat(ago())}}
 async function start(code){
   $('syMsg').textContent='';
-  try{if(!code)code=(await post('/sync/new',{})).code;cfg={code,rev:0};base={};keep();draw();stat('Syncing\u2026');await sync()}
+  try{const joining=!!code;if(!code)code=(await post('/sync/new',{})).code;
+    if(joining){const r=await post('/sync',{code,since:0,put:{},del:[]});
+      try{localStorage.setItem('garage-presync-backup',JSON.stringify({saved:new Date().toISOString(),state}))}catch(e){}
+      const now=flat(state),b={};let changed=false;
+      for(const [k,v] of Object.entries(r.put||{})){if(k==='z:sum')continue;
+        if(/^[sdm]:/.test(k)&&k in now&&hash(now[k])!==hash(v))continue; // a log entry on this device that differs: keep it, it uploads
+        b[k]=hash(v);if(hash(now[k])!==b[k]){now[k]=v;changed=true}}
+      if(changed){state=unflat(now,state);refreshUI();_save()}
+      cfg={code,rev:r.rev};base=b}
+    else{cfg={code,rev:0};base={}}
+    keep();draw();stat('Syncing\u2026');await sync()}
   catch(e){$('syMsg').textContent=e.message}
 }
 $('syStart').onclick=()=>start('');
@@ -1373,7 +1383,9 @@ function mergeRestore(text){
   let j=null;try{j=JSON.parse(text)}catch(e){}
   if(j)gather(j,out,0);else fromCsv(text,out);
   const nDays=Object.values(out.days).filter(d=>Number(d.bodyWeight)>0||Number(d.steps)>0).length;
-  if(!out.sets.length&&!nDays&&!out.meals.length)return 'That file has no workouts or weigh-ins in it, so nothing changed. Make the backup from the copy of Garage Session that shows your history.';
+  const extra=j&&j.state&&typeof j.state==='object'?Object.entries(j.state).filter(([k,v])=>!(k in state)&&!['active','sets','days','weights','food','program','custom'].includes(k)):[];
+  const planOnly=out.program&&!(state.sets||[]).length&&JSON.stringify(out.program)!==JSON.stringify(state.program);
+  if(!out.sets.length&&!nDays&&!out.meals.length&&!planOnly&&!extra.length)return 'That file has no logged workouts or weigh-ins in it, so nothing changed.';
   try{localStorage.setItem('garage-prerestore-backup',JSON.stringify({saved:new Date().toISOString(),state}))}catch(e){}
   const hadSets=(state.sets||[]).length,key=x=>[x.date,x.session,x.exercise,x.set,x.weight,x.reps,x.t||''].join('|');
   const have=new Set((state.sets||[]).map(key));let addS=0;
@@ -1387,8 +1399,10 @@ function mergeRestore(text){
     const ids=new Set(f.meals.map(m=>m.id));for(const m of out.meals)if(!ids.has(m.id))f.meals.push(m);
     const ks=new Set(f.saved.map(m=>m.key));for(const m of out.saved)if(!ks.has(m.key))f.saved.push(m);
     if(out.targets&&!f.targets)f.targets=out.targets}
+  for(const [k,v] of extra)state[k]=v;
   try{queue=[];undoStack=[];markUndo()}catch(e){}
   save();refreshUI();
+  if(!out.sets.length&&!nDays)return 'That file has no logged workouts or weigh-ins in it. '+(out.program&&!hadSets?'Its workout plan ('+Object.keys(out.program).join(', ')+') is now on this device.':'Nothing else changed.');
   return 'Added '+addS+' workout sets and '+addD+' days of weigh-ins and steps from the backup. Your history now has '+state.sets.length+' sets.';
 }
 const rf=$('restoreFile');
