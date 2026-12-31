@@ -1250,6 +1250,9 @@ window.GF={leftFor,todayL,weightOn,redraw(){summary();if(!$('foodOverlay').class
     <p class="note" style="margin:0">Type the 6-digit number your Calories widget shows.</p>
     <input id="syPin" inputmode="numeric" autocomplete="off" placeholder="123 456" aria-label="Widget number">
     <button class="link" id="syLink" type="button">Link widget</button>
+    <h2>Steps from iPhone Health</h2>
+    <p class="note" style="margin:0">Copy this link into the Steps shortcut on your iPhone. It fills in today's steps by itself.</p>
+    <button class="link" id="syStepsLink" type="button">Copy link for the Steps shortcut</button>
     <button class="link" id="syStop" type="button" style="margin-top:22px">Stop syncing on this device</button>
   </div>
   <p class="note" id="syMsg" style="margin-top:12px"></p>
@@ -1344,6 +1347,9 @@ async function start(code){
 $('syStart').onclick=()=>start('');
 $('syJoin').onclick=()=>{const c=cleanCode($('syCode').value);if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){$('syMsg').textContent='A sync code has 12 letters and numbers, with no O, I, 0 or 1. Check it and try again.';return}start(c)};
 $('syNow').onclick=()=>{stat('Syncing\u2026');sync()};
+$('syStepsLink').onclick=async()=>{const u='https://garage-food.nicetprep.workers.dev/api/steps?code='+cfg.code+'&steps=';
+  try{await navigator.clipboard.writeText(u);$('syMsg').textContent='Link copied. Paste it in the shortcut, then add the Health Samples at the end.'}
+  catch(e){$('syMsg').textContent='Copy this link: '+u}};
 $('syLink').onclick=async()=>{const pin=$('syPin').value.replace(/\D/g,'');if(pin.length!==6){$('syMsg').textContent='Type the 6-digit number your widget shows.';return}
   try{await sync();await post('/sync/link',{code:cfg.code,pin});$('syPin').value='';$('syMsg').textContent='Widget linked. It shows your totals the next time it refreshes, or tap its refresh button.'}
   catch(e){$('syMsg').textContent=e.message}};
