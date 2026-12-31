@@ -1341,6 +1341,61 @@ let stopArm=0;$('syStop').onclick=()=>{if(Date.now()-stopArm>4000){stopArm=Date.
 $('syClose').onclick=()=>$('syncOverlay').classList.add('hidden');
 const more=$('fullBackupBtn');
 if(more&&!$('syncBtn')){const b=document.createElement('button');b.className='link';b.type='button';b.id='syncBtn';b.textContent='Sync your devices';b.onclick=()=>{draw();$('syncOverlay').classList.remove('hidden');$('syMsg').textContent='';if(cfg.code)sync()};more.parentNode.insertBefore(b,more)}
+
+// ----- Restore: reads a full backup from any Garage Session copy (or the spreadsheet export),
+// adds it to what this device has, and says what it found. Nothing on this device is removed.
+const isDay=k=>/^\d{4}-\d{2}-\d{2}$/.test(k);
+function gather(j,out,depth){
+  if(!j||typeof j!=='object'||depth>6)return;
+  if(Array.isArray(j)){
+    if(j.length&&j.every(x=>x&&typeof x==='object'&&'exercise' in x&&'date' in x))out.sets.push(...j);
+    else j.forEach(x=>gather(x,out,depth+1));return}
+  for(const [k,v] of Object.entries(j)){
+    if(k==='days'&&v&&typeof v==='object'&&!Array.isArray(v)){for(const [d,x] of Object.entries(v))if(isDay(d)&&x&&typeof x==='object')out.days[d]=Object.assign({},x,out.days[d]||{});continue}
+    if(k==='weights'&&v&&typeof v==='object'&&!Array.isArray(v)){for(const [n,w] of Object.entries(v))if(Number(w)>0&&!(n in out.weights))out.weights[n]=Number(w);continue}
+    if(k==='program'&&v&&typeof v==='object'&&Object.values(v).some(d=>d&&Array.isArray(d.exercises))){out.program=out.program||v;continue}
+    if(k==='custom'&&Array.isArray(v)){out.custom.push(...v.filter(x=>typeof x==='string'));continue}
+    if(k==='meals'&&Array.isArray(v)){out.meals.push(...v.filter(m=>m&&m.id));continue}
+    if(k==='saved'&&Array.isArray(v)){out.saved.push(...v.filter(m=>m&&m.key));continue}
+    if(k==='targets'&&v&&typeof v==='object'&&'kcal' in v){out.targets=out.targets||v;continue}
+    gather(v,out,depth+1);
+  }
+}
+function fromCsv(text,out){
+  const rows=text.split(/\r?\n/).map(l=>{const r=[];let q=false,c='';for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){r.push(c);c=''}else c+=ch}r.push(c);return r});
+  for(const r of rows){if(!isDay(r[0]))continue;
+    if(r[1]==='daily'){const d={};if(Number(r[5])>0)d.bodyWeight=Number(r[5]);if(Number(r[7])>0)d.steps=Number(r[7]);out.days[r[0]]=Object.assign(d,out.days[r[0]]||{})}
+    else if(r[1]==='set')out.sets.push({date:r[0],session:r[2],exercise:r[3],set:Number(r[4])||1,weight:Number(r[5])||0,reps:Number(r[6])||0})}
+}
+function mergeRestore(text){
+  const out={sets:[],days:{},weights:{},custom:[],meals:[],saved:[],program:null,targets:null};
+  let j=null;try{j=JSON.parse(text)}catch(e){}
+  if(j)gather(j,out,0);else fromCsv(text,out);
+  const nDays=Object.values(out.days).filter(d=>Number(d.bodyWeight)>0||Number(d.steps)>0).length;
+  if(!out.sets.length&&!nDays&&!out.meals.length)return 'That file has no workouts or weigh-ins in it, so nothing changed. Make the backup from the copy of Garage Session that shows your history.';
+  try{localStorage.setItem('garage-prerestore-backup',JSON.stringify({saved:new Date().toISOString(),state}))}catch(e){}
+  const hadSets=(state.sets||[]).length,key=x=>[x.date,x.session,x.exercise,x.set,x.weight,x.reps,x.t||''].join('|');
+  const have=new Set((state.sets||[]).map(key));let addS=0;
+  state.sets=state.sets||[];for(const x of out.sets){const k=key(x);if(!have.has(k)){have.add(k);state.sets.push(x);addS++}}
+  state.sets.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  state.days=state.days||{};let addD=0;for(const [d,x] of Object.entries(out.days)){const cur=state.days[d]||{};const m=Object.assign({},x,cur);if(JSON.stringify(m)!==JSON.stringify(cur)){state.days[d]=m;addD++}}
+  state.weights=Object.assign({},out.weights,state.weights||{});
+  if(out.custom.length)state.custom=[...new Set([...(state.custom||[]),...out.custom])];
+  if(out.program&&!hadSets){state.program=out.program;try{PROGRAM=out.program}catch(e){}}
+  if(out.meals.length||out.saved.length||out.targets){state.food=state.food||{};const f=state.food;f.meals=f.meals||[];f.saved=f.saved||[];
+    const ids=new Set(f.meals.map(m=>m.id));for(const m of out.meals)if(!ids.has(m.id))f.meals.push(m);
+    const ks=new Set(f.saved.map(m=>m.key));for(const m of out.saved)if(!ks.has(m.key))f.saved.push(m);
+    if(out.targets&&!f.targets)f.targets=out.targets}
+  try{queue=[];undoStack=[];markUndo()}catch(e){}
+  save();refreshUI();
+  return 'Added '+addS+' workout sets and '+addD+' days of weigh-ins and steps from the backup. Your history now has '+state.sets.length+' sets.';
+}
+const rf=$('restoreFile');
+if(rf){rf.setAttribute('accept','.json,.csv,.txt,application/json,text/csv,text/plain');
+  rf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();
+    rd.onload=()=>{let msg;try{msg=mergeRestore(String(rd.result||''))}catch(err){msg='That file could not be read as a Garage Session backup. Nothing changed.'}
+      const st=$('backupStatus');if(st)st.textContent=msg;try{alert(msg)}catch(err){}};
+    rd.readAsText(f)}}
 if(cfg.code)setTimeout(sync,800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg.code)sync()});
 setInterval(()=>{if(!document.hidden&&cfg.code)sync()},120000);
