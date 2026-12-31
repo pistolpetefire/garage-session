@@ -1088,7 +1088,7 @@ function drawDraft(){
   if(d.image)h+='<img class="fphoto" alt="Your photo" src="'+esc(d.image)+'">';
   else if(d.thumb)h+='<img class="fphoto" alt="" src="'+esc(d.thumb)+'" style="width:96px;height:96px">';
   if(!d.editing)h+=d.typed?'<label for="frNote">What are you eating?</label><textarea class="finp" id="frNote" placeholder="2 scrambled eggs, 1 slice wheat toast with butter">'+esc(d.note)+'</textarea>'
-    :'<label for="frNote">Anything the photo can\'t show? (optional)</label><input class="finp" id="frNote" placeholder="Cooked in butter, half the rice, 2 servings" value="'+esc(d.note)+'">';
+    :'<label for="frNote">Anything the photo can\'t show? (optional)</label><input class="finp" id="frNote" placeholder="Cooked in butter, half the rice, 5 servings" value="'+esc(d.note)+'">';
   if(d.busy)h+='<div class="fstatus"><span class="fspin"></span><span style="flex:1">'+(d.busyBetter?'Asking Claude…':d.typed?'Working it out…':'Looking at your plate…')+'</span><button class="link" id="frStop" type="button" style="width:auto;min-height:40px;margin:0">Stop</button></div>';
   if(d.err)h+='<p class="ferr">'+esc(d.err)+'</p>';
   const canAsk=!d.busy&&(d.image||d.typed);
@@ -1099,8 +1099,8 @@ function drawDraft(){
       h+='<p class="note" style="margin:10px 0 0"><span class="fchip">'+c[0].toUpperCase()+c.slice(1)+' confidence</span>'+(d.src==='claude'?'Claude':'Free model')+(e.kind==='label'?', read from the label':'')+'</p>';
       if(Array.isArray(e.items)&&e.items.length)h+='<ul class="fitems">'+e.items.slice(0,12).map(it=>'<li><span>'+esc(it.name)+(n0(it.grams)?' · '+fmt(n0(it.grams))+'g':'')+'</span><span>'+fmt(n0(it.kcal))+' cal</span></li>').join('')+'</ul>';
       if(e.unsure)h+='<p class="note" style="margin:8px 0 0">'+esc(e.unsure)+'</p>';
-      h+='<div class="fportion"><span>Portion</span><span><button type="button" id="frMinus" aria-label="Smaller portion">−</button> <b>'+d.scale+'×</b> <button type="button" id="frPlus" aria-label="Bigger portion">+</button></span></div>';
     }
+    h+='<div class="fportion"><span>Servings</span><span><button type="button" id="frMinus" aria-label="Fewer servings">−</button> <b>'+d.scale+'</b> <button type="button" id="frPlus" aria-label="More servings">+</button></span></div>';
     h+='<label>Numbers (change any that look off)</label><div class="fgrid">'+NUT.map(([k,lab,u],i)=>'<label'+(i?'':' class="w"')+'>'+lab+(u?' ('+u+')':'')+'<input inputmode="decimal" data-k="'+k+'" value="'+Math.round(n0(d.vals[k]))+'"></label>').join('')+'</div>';
     if(!d.editing){
       if(canAsk){const left=limits?limits.betterLeft:null,ok=limits&&limits.better&&left>0;
@@ -1117,8 +1117,9 @@ function read(){const d=draft;if(!d)return;const n=$('frNote');if(n)d.note=n.val
 function wire(){const d=draft,on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
   on('frGo',()=>{read();estimate(false)});on('frAgain',()=>{read();estimate(false)});on('frBetter',()=>{read();estimate(true)});
   on('frStop',()=>ctl&&ctl.abort());
-  const step=k=>{read();d.scale=Math.min(4,Math.max(.25,Math.round((d.scale+k)*4)/4));for(const [n] of NUT)d.vals[n]=Math.round(n0(d.base[n])*d.scale);drawDraft()};
-  on('frMinus',()=>step(-.25));on('frPlus',()=>step(.25));
+  const step=dir=>{read();if(!NUT.some(([n])=>n0(d.base[n]))){for(const [n] of NUT)d.base[n]=n0(d.vals[n]);d.scale=1}const c=d.scale,k=dir>0?(c>=2?1:.25):(c>2?1:.25);d.scale=Math.min(10,Math.max(.25,Math.round((c+dir*k)*4)/4));for(const [n] of NUT)d.vals[n]=Math.round(n0(d.base[n])*d.scale);drawDraft()};
+  on('frMinus',()=>step(-1));on('frPlus',()=>step(1));
+  $('frBody').oninput=e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(k)d.base[k]=n0(e.target.value)/(d.scale||1)};
   on('frLog',()=>{read();saveMeal(false)});on('frSave',()=>{read();saveMeal(true)});
   on('frDel',()=>{F().meals=F().meals.filter(m=>m.id!==d.id);save();closeReview();render()});
   on('frCancel',closeReview);
@@ -1157,7 +1158,7 @@ function remember(m,th){const f=F(),k=m.name.trim().toLowerCase().replace(/\s+/g
   const it={key:k,name:m.name,thumb:th||old?.thumb||'',count:(old?.count||0)+1,last:Date.now()};if(old?.sub||st)it.sub=old?.sub||st.sub;for(const [n] of NUT)it[n]=m[n];
   f.saved=[it,...f.saved.filter(x=>x.key!==k)].sort((a,b)=>b.last-a.last).slice(0,30)}
 $('fMeals').onclick=e=>{const b=e.target.closest('.fmeal');if(!b)return;const m=F().meals.find(x=>x.id===b.dataset.id);if(!m)return;
-  draft={editing:true,id:m.id,date:m.date,ts:m.ts,name:m.name,origSrc:m.src,vals:{},base:{},scale:1};for(const [k] of NUT)draft.vals[k]=n0(m[k]);
+  draft={editing:true,id:m.id,date:m.date,ts:m.ts,name:m.name,origSrc:m.src,vals:{},base:{},scale:1};for(const [k] of NUT){draft.vals[k]=n0(m[k]);draft.base[k]=n0(m[k])}
   $('frTitle').textContent='Edit meal';show('foodReview');drawDraft()};
 
 /* ----- saved meals ----- */
