@@ -1008,7 +1008,7 @@ textarea.finp{min-height:80px;resize:none}
   <label class="ftog"><input type="checkbox" id="ft_addBurn">Add workout and step calories to what's left</label>
   <div class="fgrid" style="margin-top:10px"><label class="w">Only count steps over<input id="ft_stepBase" inputmode="numeric" placeholder="Don't count steps"></label></div>
   <p class="note" style="margin-top:12px">Workouts count from when you log the first set to the last, about 4 calories a minute per 100 lb of body weight above resting. Your calorie goal likely covers an ordinary day of walking, so only steps over the number above add calories. Leave it blank to never count steps.</p>
-  <p class="note">Photos are read by a free open model. Better estimate asks Claude and is limited to a few a day per phone.</p>
+  <p class="note">Photos are read by a free open model. Better estimate asks Claude, up to 5 times a day per phone.</p>
   <button class="go" id="ftSave" type="button">Save</button><button class="link" id="ftClose" type="button">Cancel</button>
 </div></div>
 
@@ -1133,8 +1133,8 @@ async function estimate(better){
     const r=await fetch(API+'/estimate',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json'},body:JSON.stringify({device,better,note:(d.note||'').slice(0,600),image:d.typed?undefined:d.image})});
     const j=await r.json().catch(()=>({}));
     if(draft!==d)return;
-    if(!r.ok)throw new Error(j.error||'Something went wrong getting the estimate. Try again.');
     if(j.limits)limits=j.limits;
+    if(!r.ok)throw new Error(j.error||'Something went wrong getting the estimate. Try again.');
     const e=j.estimate||{};
     if(e.kind==='none'){d.err=(e.unsure?e.unsure+' ':'')+'No food found in that photo. Try another angle, or type it.';}
     else{d.est=e;d.src=j.source;d.scale=1;d.name=String(e.name||'Meal').slice(0,80);
