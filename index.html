@@ -48,7 +48,7 @@ label{display:block;color:var(--soft);font-size:14px;margin-top:8px}
 </head>
 <body>
 <div class="wrap" id="chooser">
-  <h1>Tap a workout to start</h1>
+  <p style="margin:0 0 8px;color:#ffd23f;font-weight:700">Test copy with the food tab. Your real app is unchanged.</p><h1>Tap a workout to start</h1>
   <p class="sub" id="packName"></p>
   <div id="firstRun" class="card hidden" style="margin-bottom:16px">
     <ol class="steps"><li>Tap a workout.</li><li>Tap an exercise, then Start.</li><li>Lift, tap how many reps you did. The app times your rest.</li></ol>
@@ -152,7 +152,7 @@ function showErrorLog(){
 }
 
 let queue=[],index=0,group=[],picked=[],audio=null,undoStack=[],wakeLock=null,timerId=null,restEnd=0,sessionName='',alarmTimer=null;
-function today(){return new Date().toISOString().slice(0,10);}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function save(){state.program=PROGRAM;localStorage.setItem('garage-session-v1',JSON.stringify(state));}
 function saveActive(){
   state.active=queue.length?{name:sessionName,queue:queue,index:index,group:group,date:today()}:null;
@@ -271,7 +271,7 @@ function confirmReps(){
   queue.forEach(i=>{if(i.ex===item.ex&&!i.done){i.name=exerciseName;i.weight=item.weight;}});
   item.done=true;
   item.hit=reps>=(item.repGoal||12)&&item.weight>=item.goal;
-  snap.row={date:today(),session:item.session,exercise:exerciseName,set:item.set,weight:item.weight,reps};
+  snap.row={date:today(),session:item.session,exercise:exerciseName,set:item.set,weight:item.weight,reps,t:Date.now()};
   state.sets.push(snap.row);
   undoStack.push(snap);markUndo();
   state.weights[exerciseName]=item.weight;
@@ -928,4 +928,268 @@ document.querySelectorAll('.iconPick button').forEach(b=>b.onclick=()=>{try{loca
 let c=null;try{c=localStorage.getItem(K)}catch(e){}use(c);
 })();
 </script>
+<!-- ===== Food tab (calorie tracker) ===== -->
+<style>
+.pick.food{border-color:var(--accent);background:transparent}
+.pick.food small{color:var(--soft)}
+.fbig{font-size:64px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.fbig+p{margin:4px 0 0;color:var(--soft);font-size:17px}
+.fbar{margin-top:14px}.fbar .lab{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.fbar .lab em{font-style:normal;color:var(--soft)}
+.ftrack{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}.ffill{height:100%;border-radius:6px;background:var(--accent);transition:width .5s}
+.fbar.over .ffill{background:#ffd23f}
+.fburn{margin:14px 0 0;color:var(--soft);font-size:15px}
+.fday{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.fday button{width:48px;height:48px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font-size:22px;font-weight:700}
+.fday button:disabled{opacity:.3}
+.fday b{font-size:18px}
+.fmeal{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 0;min-height:68px;font-size:16px}
+.fmeal .th{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--bg)}
+.fmeal .mid{flex:1;min-width:0}.fmeal .nm{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmeal .sb{display:block;color:var(--soft);font-size:14px}
+.fmeal .k{font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.fgrid label{margin:0;background:var(--bg);border-radius:12px;padding:8px 12px}
+.fgrid label.w{grid-column:1/-1}
+.fgrid input{width:100%;border:0;background:none;color:var(--ink);font-size:22px;font-weight:800;padding:2px 0;font-variant-numeric:tabular-nums}
+.fgrid input:focus{outline:none}
+.finp{width:100%;font-size:17px;padding:12px;border:0;border-radius:12px;background:var(--field);color:#0d2c52;font-weight:600;margin-top:6px}
+textarea.finp{min-height:80px;resize:none}
+.fphoto{width:100%;max-height:34vh;object-fit:cover;border-radius:16px;display:block;margin-bottom:8px}
+.fstatus{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--bg);margin-top:12px;font-weight:600}
+.fspin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:fspin .8s linear infinite;flex:none}
+@keyframes fspin{to{transform:rotate(360deg)}}
+.ferr{color:#ffb3a7;margin:10px 0 0}
+.fitems{list-style:none;margin:10px 0 0;padding:0;font-size:15px}.fitems li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.fitems li span:last-child{color:var(--soft);white-space:nowrap}
+.fchip{display:inline-block;padding:3px 10px;border-radius:10px;background:var(--bg);font-size:13px;font-weight:700;margin-right:6px}
+.fportion{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:6px 6px 6px 14px;border-radius:14px;background:var(--bg)}
+.fportion button{width:48px;height:48px;border:0;border-radius:12px;background:var(--btn);color:var(--ink);font-size:24px;font-weight:700}
+.fportion b{font-size:20px;min-width:3.5ch;text-align:center;display:inline-block}
+.ftog{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:16px;font-weight:600}
+.ftog input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.fx{width:44px;height:44px;border:0;background:transparent;color:var(--soft);font-size:22px;flex:none}
+</style>
+
+<div class="overlay hidden" id="foodOverlay"><div class="sheet">
+  <div class="fday"><button type="button" id="fPrev" aria-label="Previous day">‹</button><b id="fDay">Today</b><button type="button" id="fNext" aria-label="Next day" disabled>›</button></div>
+  <div class="fbig" id="fLeft">2,000</div><p id="fLeftLab">calories left</p>
+  <div id="fBars"></div>
+  <p class="fburn" id="fBurn"></p>
+  <button class="go" id="fSnap" type="button">Snap a meal</button>
+  <div class="pair"><button class="link" id="fAgain" type="button">Eat again</button><button class="link" id="fType" type="button">Type it</button></div>
+  <input type="file" id="fFile" accept="image/*" class="hidden">
+  <h2 style="margin:20px 0 4px">Meals</h2>
+  <div id="fMeals"></div>
+  <p class="note" id="fEmpty" style="margin-top:10px">Nothing logged yet. Snap your plate before you eat, or a nutrition label.</p>
+  <p class="hint">Every number is an estimate. Tap a meal to fix it.</p>
+  <div class="pair"><button class="link" id="fSettings" type="button">Food settings</button><button class="link" id="fClose" type="button">Done</button></div>
+</div></div>
+
+<div class="overlay hidden" id="foodReview" style="z-index:12"><div class="sheet">
+  <h1 id="frTitle" style="margin-bottom:10px">New meal</h1>
+  <div id="frBody"></div>
+</div></div>
+
+<div class="overlay hidden" id="foodSaved" style="z-index:12"><div class="sheet">
+  <h1>Eat again</h1><p class="note">Tap a meal to log it with the same numbers. No new estimate needed.</p>
+  <div id="fsList"></div>
+  <button class="link" id="fsClose" type="button">Close</button>
+</div></div>
+
+<div class="overlay hidden" id="foodSet" style="z-index:12"><div class="sheet">
+  <h1>Food settings</h1>
+  <div class="fgrid">
+    <label class="w">Calories a day<input id="ft_kcal" inputmode="numeric"></label>
+    <label>Protein (g)<input id="ft_protein" inputmode="numeric"></label>
+    <label>Fiber (g)<input id="ft_fiber" inputmode="numeric"></label>
+    <label>Carbs (g)<input id="ft_carbs" inputmode="numeric" placeholder="No target"></label>
+    <label>Fat (g)<input id="ft_fat" inputmode="numeric" placeholder="No target"></label>
+  </div>
+  <label class="ftog"><input type="checkbox" id="ft_addBurn">Add workout and step calories to what's left</label>
+  <div class="fgrid" style="margin-top:10px"><label class="w">Only count steps over<input id="ft_stepBase" inputmode="numeric" placeholder="Don't count steps"></label></div>
+  <p class="note" style="margin-top:12px">Workouts count from when you log the first set to the last, about 4 calories a minute per 100 lb of body weight above resting. Your calorie goal likely covers an ordinary day of walking, so only steps over the number above add calories. Leave it blank to never count steps.</p>
+  <p class="note">Photos are read by a free open model. Better estimate asks Claude and is limited to a few a day per phone.</p>
+  <button class="go" id="ftSave" type="button">Save</button><button class="link" id="ftClose" type="button">Cancel</button>
+</div></div>
+
+<script>
+(function(){
+const API=(location.hostname.endsWith('workers.dev')?'':'https://garage-food.nicetprep.workers.dev')+'/api';
+const DEF={kcal:2000,protein:150,fiber:20,carbs:0,fat:0,addBurn:1,stepBase:5000,stepCal:1};
+const NUT=[['kcal','Calories',''],['protein','Protein','g'],['carbs','Carbs','g'],['fat','Fat','g'],['fiber','Fiber','g']];
+const STARTER=[{key:'morning shake',name:'Morning shake',sub:'Muscle Milk Pro, 2 scoops + 5g creatine',kcal:310,protein:50,carbs:17,fat:5,fiber:1,count:0,last:0,starter:1}];
+const MET=5;
+const n0=v=>{const x=Number(v);return isFinite(x)&&x>0?x:0};
+const fmt=v=>Math.round(v).toLocaleString('en-US');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=d=>{const z=new Date(d);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
+const addDays=(day,k)=>{const [y,m,d]=day.split('-').map(Number);return ld(new Date(y,m-1,d+k))};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let device='';try{device=localStorage.getItem('garage-food-device')||'';if(!device){device=uid()+uid();localStorage.setItem('garage-food-device',device)}}catch(e){device='nodev'}
+
+function F(){if(!state.food||typeof state.food!=='object')state.food={};const f=state.food;f.meals=Array.isArray(f.meals)?f.meals:[];f.saved=Array.isArray(f.saved)?f.saved:[];f.targets=Object.assign({},DEF,f.targets||{});return f}
+let view=ld(Date.now());
+const todayL=()=>ld(Date.now());
+
+/* ----- burn ----- */
+function weightOn(day){const ds=Object.keys(state.days||{}).filter(d=>d<=day&&n0(state.days[d].bodyWeight)).sort();return ds.length?n0(state.days[ds[ds.length-1]].bodyWeight):180}
+function workoutsOn(day){
+  const by={};for(const s of state.sets||[])if(s.date===day){(by[s.session]=by[s.session]||[]).push(s)}
+  return Object.entries(by).map(([name,rows])=>{
+    const ts=rows.map(r=>n0(r.t)).filter(Boolean).sort((a,b)=>a-b);
+    const min=ts.length>=2?Math.round((ts[ts.length-1]-ts[0])/60000+3):Math.round(rows.length*2.75);
+    const kcal=Math.round((MET-1)*3.5*(weightOn(day)/2.2046)/200*min);
+    return {name,sets:rows.length,min,kcal};
+  });
+}
+function stepBurn(day){const t=F().targets;if(!t.stepCal)return 0;const st=n0((state.days||{})[day]?.steps);return Math.round(Math.max(0,st-n0(t.stepBase))*0.00015*weightOn(day))}
+
+/* ----- render ----- */
+function totals(day){const t={kcal:0,protein:0,carbs:0,fat:0,fiber:0};for(const m of F().meals)if(m.date===day)for(const k in t)t[k]+=n0(m[k]);return t}
+function dayLab(d){const t=todayL();if(d===t)return'Today';if(d===addDays(t,-1))return'Yesterday';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+function leftFor(day){const tg=F().targets,t=totals(day),wo=workoutsOn(day),sb=stepBurn(day),burn=wo.reduce((s,w)=>s+w.kcal,0)+sb,add=tg.addBurn?burn:0;return{tg,t,wo,sb,burn,add,left:tg.kcal+add-t.kcal}}
+function render(){
+  const r=leftFor(view),{tg,t}=r;
+  $('fDay').textContent=dayLab(view);$('fNext').disabled=view>=todayL();
+  $('fLeft').textContent=fmt(Math.abs(r.left));$('fLeftLab').textContent=r.left>=0?'calories left':'calories over';
+  const rows=[['Calories','kcal','',tg.kcal+r.add],['Protein','protein','g',tg.protein],['Fiber','fiber','g',tg.fiber]];
+  if(tg.carbs)rows.push(['Carbs','carbs','g',tg.carbs]);if(tg.fat)rows.push(['Fat','fat','g',tg.fat]);
+  $('fBars').innerHTML=rows.map(([lab,k,u,goal])=>{const got=t[k],rest=goal-got,pct=goal?Math.min(100,got/goal*100):0;
+    return '<div class="fbar'+(goal&&got>goal?' over':'')+'"><div class="lab"><span>'+lab+' <em>'+fmt(got)+' of '+fmt(goal)+u+'</em></span><span><b>'+fmt(Math.abs(rest))+u+'</b> '+(rest>=0?'left':'over')+'</span></div><div class="ftrack"><div class="ffill" style="width:'+pct+'%"></div></div></div>'}).join('');
+  const bits=r.wo.map(w=>esc(w.name)+' '+w.min+' min, '+fmt(w.kcal)+' cal');
+  const st=n0((state.days||{})[view]?.steps);if(st)bits.push(fmt(st)+' steps'+(r.sb?', '+fmt(r.sb)+' cal':''));
+  const ex=[];if(!tg.carbs)ex.push('Carbs '+fmt(t.carbs)+'g');if(!tg.fat)ex.push('Fat '+fmt(t.fat)+'g');
+  $('fBurn').innerHTML=(bits.length?(tg.addBurn?'Burned and added: ':'Burned, not added: ')+bits.join(' · ')+'<br>':'')+(ex.length?ex.join(' · ')+' eaten':'');
+  const ms=F().meals.filter(m=>m.date===view).sort((a,b)=>a.ts-b.ts);
+  $('fEmpty').classList.toggle('hidden',!!ms.length);
+  $('fMeals').innerHTML=ms.map(m=>'<button class="fmeal" type="button" data-id="'+esc(m.id)+'">'+(m.thumb&&/^data:image\/jpeg;base64,/.test(m.thumb)?'<img class="th" alt="" src="'+esc(m.thumb)+'">':'')+'<span class="mid"><span class="nm">'+esc(m.name)+'</span><span class="sb">'+esc(new Date(m.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+' · P '+fmt(n0(m.protein))+'g · Fiber '+fmt(n0(m.fiber))+'g</span></span><span class="k">'+fmt(n0(m.kcal))+'</span></button>').join('');
+  summary();
+}
+function summary(){const el=$('foodSum');if(!el)return;const r=leftFor(todayL());el.textContent=r.left>=0?fmt(r.left)+' calories left today':fmt(-r.left)+' calories over today'}
+function show(id){$(id).classList.remove('hidden')}function hide(id){$(id).classList.add('hidden')}
+
+/* ----- photo ----- */
+let draft=null,ctl=null;
+function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+function shrink(img,max,q){const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+function thumb(img){const S=96,c=document.createElement('canvas');c.width=c.height=S;const w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h);c.getContext('2d').drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,S,S);return c.toDataURL('image/jpeg',.55)}
+$('fSnap').onclick=()=>{$('fFile').value='';$('fFile').click()};
+$('fType').onclick=()=>{draft={typed:true,note:'',vals:{},base:{},scale:1,name:''};$('frTitle').textContent='Type a meal';show('foodReview');drawDraft();setTimeout(()=>$('frNote')?.focus(),50)};
+$('fFile').onchange=async()=>{const f=$('fFile').files[0];if(!f)return;
+  draft={image:'',thumb:'',note:'',vals:{},base:{},scale:1,name:''};$('frTitle').textContent='New meal';show('foodReview');drawDraft();
+  try{const img=await loadImg(f);draft.image=shrink(img,1024,.82);draft.thumb=thumb(img);drawDraft();estimate(false)}
+  catch(e){draft.err="That photo couldn't be opened. Try taking it again.";drawDraft()}};
+
+let limits=null;
+async function getLimits(){try{const r=await fetch(API+'/limits?device='+encodeURIComponent(device));if(r.ok)limits=await r.json()}catch(e){}if(draft)drawDraft()}
+
+function drawDraft(){
+  const d=draft;if(!d)return;let h='';
+  if(d.image)h+='<img class="fphoto" alt="Your photo" src="'+esc(d.image)+'">';
+  else if(d.thumb)h+='<img class="fphoto" alt="" src="'+esc(d.thumb)+'" style="width:96px;height:96px">';
+  if(!d.editing)h+=d.typed?'<label for="frNote">What are you eating?</label><textarea class="finp" id="frNote" placeholder="2 scrambled eggs, 1 slice wheat toast with butter">'+esc(d.note)+'</textarea>'
+    :'<label for="frNote">Anything the photo can\'t show? (optional)</label><input class="finp" id="frNote" placeholder="Cooked in butter, half the rice, 2 servings" value="'+esc(d.note)+'">';
+  if(d.busy)h+='<div class="fstatus"><span class="fspin"></span><span style="flex:1">'+(d.busyBetter?'Asking Claude…':d.typed?'Working it out…':'Looking at your plate…')+'</span><button class="link" id="frStop" type="button" style="width:auto;min-height:40px;margin:0">Stop</button></div>';
+  if(d.err)h+='<p class="ferr">'+esc(d.err)+'</p>';
+  const canAsk=!d.busy&&(d.image||d.typed);
+  if(!d.editing&&!d.est&&!d.busy)h+='<button class="go" id="frGo" type="button"'+(canAsk?'':' disabled')+'>Estimate</button>';
+  if(d.est||d.editing){
+    h+='<label for="frName">Name</label><input class="finp" id="frName" value="'+esc(d.name)+'">';
+    if(d.est&&!d.editing){const e=d.est,c=['low','medium','high'].includes(e.confidence)?e.confidence:'medium';
+      h+='<p class="note" style="margin:10px 0 0"><span class="fchip">'+c[0].toUpperCase()+c.slice(1)+' confidence</span>'+(d.src==='claude'?'Claude':'Free model')+(e.kind==='label'?', read from the label':'')+'</p>';
+      if(Array.isArray(e.items)&&e.items.length)h+='<ul class="fitems">'+e.items.slice(0,12).map(it=>'<li><span>'+esc(it.name)+(n0(it.grams)?' · '+fmt(n0(it.grams))+'g':'')+'</span><span>'+fmt(n0(it.kcal))+' cal</span></li>').join('')+'</ul>';
+      if(e.unsure)h+='<p class="note" style="margin:8px 0 0">'+esc(e.unsure)+'</p>';
+      h+='<div class="fportion"><span>Portion</span><span><button type="button" id="frMinus" aria-label="Smaller portion">−</button> <b>'+d.scale+'×</b> <button type="button" id="frPlus" aria-label="Bigger portion">+</button></span></div>';
+    }
+    h+='<label>Numbers (change any that look off)</label><div class="fgrid">'+NUT.map(([k,lab,u],i)=>'<label'+(i?'':' class="w"')+'>'+lab+(u?' ('+u+')':'')+'<input inputmode="decimal" data-k="'+k+'" value="'+Math.round(n0(d.vals[k]))+'"></label>').join('')+'</div>';
+    if(!d.editing){
+      if(canAsk){const left=limits?limits.betterLeft:null,ok=limits&&limits.better&&left>0;
+        h+='<div class="pair"><button class="link" id="frAgain" type="button">Estimate again</button><button class="link" id="frBetter" type="button"'+(ok?'':' disabled')+'>Better estimate'+(limits&&limits.better?' ('+left+' left)':'')+'</button></div>';
+        if(limits&&!limits.better)h+='<p class="hint">Better estimate turns on once a Claude key is added to the food helper.</p>';
+      }
+      h+='<button class="go" id="frLog" type="button"'+(d.busy?' disabled':'')+'>Log it</button>';
+    }else h+='<div class="pair"><button class="link" id="frDel" type="button" style="border-color:var(--bad)">Delete</button><button class="go" id="frSave" type="button" style="margin-top:10px">Save</button></div>';
+  }
+  h+='<button class="link" id="frCancel" type="button">Cancel</button>';
+  $('frBody').innerHTML=h;wire();
+}
+function read(){const d=draft;if(!d)return;const n=$('frNote');if(n)d.note=n.value;const nm=$('frName');if(nm)d.name=nm.value;document.querySelectorAll('#frBody .fgrid input').forEach(i=>d.vals[i.dataset.k]=i.value)}
+function wire(){const d=draft,on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+  on('frGo',()=>{read();estimate(false)});on('frAgain',()=>{read();estimate(false)});on('frBetter',()=>{read();estimate(true)});
+  on('frStop',()=>ctl&&ctl.abort());
+  const step=k=>{read();d.scale=Math.min(4,Math.max(.25,Math.round((d.scale+k)*4)/4));for(const [n] of NUT)d.vals[n]=Math.round(n0(d.base[n])*d.scale);drawDraft()};
+  on('frMinus',()=>step(-.25));on('frPlus',()=>step(.25));
+  on('frLog',()=>{read();saveMeal(false)});on('frSave',()=>{read();saveMeal(true)});
+  on('frDel',()=>{F().meals=F().meals.filter(m=>m.id!==d.id);save();closeReview();render()});
+  on('frCancel',closeReview);
+}
+function closeReview(){ctl&&ctl.abort();ctl=null;draft=null;hide('foodReview')}
+
+async function estimate(better){
+  const d=draft;if(!d||d.busy)return;
+  if(d.typed&&!(d.note||'').trim()){d.err='Write what you are eating first.';drawDraft();return}
+  d.busy=true;d.busyBetter=better;d.err='';drawDraft();ctl=new AbortController();
+  try{
+    const r=await fetch(API+'/estimate',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json'},body:JSON.stringify({device,better,note:(d.note||'').slice(0,600),image:d.typed?undefined:d.image})});
+    const j=await r.json().catch(()=>({}));
+    if(draft!==d)return;
+    if(!r.ok)throw new Error(j.error||'Something went wrong getting the estimate. Try again.');
+    if(j.limits)limits=j.limits;
+    const e=j.estimate||{};
+    if(e.kind==='none'){d.err=(e.unsure?e.unsure+' ':'')+'No food found in that photo. Try another angle, or type it.';}
+    else{d.est=e;d.src=j.source;d.scale=1;d.name=String(e.name||'Meal').slice(0,80);
+      const items=Array.isArray(e.items)?e.items:[];
+      for(const [k] of NUT){let v=n0(e[k]);if(!v&&items.length)v=items.reduce((s,it)=>s+n0(it&&it[k]),0);d.base[k]=v;d.vals[k]=Math.round(v)}}
+  }catch(err){if(draft!==d)return;if(err.name!=='AbortError')d.err=err.message&&!/fetch|network/i.test(err.message)?err.message:'No connection to the food helper. Check your internet, or type the numbers in.';
+    if(!d.est&&err.name!=='AbortError'){d.est={kind:'manual',items:[]};d.name=d.name||'Meal'}}
+  finally{if(draft===d){d.busy=false;ctl=null;drawDraft()}}
+}
+function saveMeal(isEdit){
+  const d=draft,f=F();
+  const m={id:d.id||uid(),date:d.date||view,ts:d.ts||(view===todayL()?Date.now():(()=>{const [y,mo,dd]=view.split('-').map(Number);return new Date(y,mo-1,dd,12).getTime()})()),name:(d.name||'Meal').trim().slice(0,80)||'Meal',src:d.src||d.origSrc||'manual'};
+  for(const [k] of NUT)m[k]=Math.round(n0(d.vals[k]));
+  if(!m.kcal&&!m.protein&&!m.carbs&&!m.fat){d.err='Add at least the calories before saving.';drawDraft();return}
+  if(isEdit){const i=f.meals.findIndex(x=>x.id===m.id);if(i>=0)f.meals[i]=Object.assign({},f.meals[i],m)}else{f.meals.push(m);remember(m,d.thumb)}
+  try{save()}catch(e){d.err='Your phone is out of space for saved data. Save a backup and clear old history.';drawDraft();return}
+  closeReview();render();
+}
+function remember(m,th){const f=F(),k=m.name.trim().toLowerCase().replace(/\s+/g,' '),old=f.saved.find(x=>x.key===k),st=STARTER.find(x=>x.key===k);
+  const it={key:k,name:m.name,thumb:th||old?.thumb||'',count:(old?.count||0)+1,last:Date.now()};if(old?.sub||st)it.sub=old?.sub||st.sub;for(const [n] of NUT)it[n]=m[n];
+  f.saved=[it,...f.saved.filter(x=>x.key!==k)].sort((a,b)=>b.last-a.last).slice(0,30)}
+$('fMeals').onclick=e=>{const b=e.target.closest('.fmeal');if(!b)return;const m=F().meals.find(x=>x.id===b.dataset.id);if(!m)return;
+  draft={editing:true,id:m.id,date:m.date,ts:m.ts,name:m.name,origSrc:m.src,vals:{},base:{},scale:1};for(const [k] of NUT)draft.vals[k]=n0(m[k]);
+  $('frTitle').textContent='Edit meal';show('foodReview');drawDraft()};
+
+/* ----- saved meals ----- */
+function drawSaved(){const f=F();const list=[...f.saved,...STARTER.filter(s=>!f.saved.some(x=>x.key===s.key))].filter(x=>!x.hidden)
+  .sort((a,b)=>(b.starter||0)-(a.starter||0)||(b.count>1)-(a.count>1)||b.last-a.last);
+  $('fsList').innerHTML=list.length?list.map(x=>'<div style="display:flex;align-items:center"><button class="fmeal" type="button" data-k="'+esc(x.key)+'">'+(x.thumb&&/^data:image\/jpeg;base64,/.test(x.thumb)?'<img class="th" alt="" src="'+esc(x.thumb)+'">':'')+'<span class="mid"><span class="nm">'+esc(x.name)+'</span><span class="sb">'+(x.sub?esc(x.sub)+' · ':'')+'P '+fmt(n0(x.protein))+'g'+(x.count>1?' · '+fmt(x.count)+' times':'')+'</span></span><span class="k">'+fmt(n0(x.kcal))+'</span></button><button class="fx" type="button" data-x="'+esc(x.key)+'" aria-label="Remove '+esc(x.name)+'">×</button></div>').join('')
+    :'<p class="note">Meals you log land here, so the next time takes one tap.</p>'}
+$('fAgain').onclick=()=>{drawSaved();show('foodSaved')};
+$('fsClose').onclick=()=>hide('foodSaved');
+$('fsList').onclick=e=>{const f=F(),x=e.target.closest('[data-x]');
+  if(x){const k=x.dataset.x,i=f.saved.findIndex(s=>s.key===k);if(i>=0)f.saved[i]={key:k,hidden:1,last:0};else f.saved.push({key:k,hidden:1,last:0});save();drawSaved();return}
+  const b=e.target.closest('.fmeal');if(!b)return;const k=b.dataset.k,it=f.saved.find(s=>s.key===k&&!s.hidden)||STARTER.find(s=>s.key===k);if(!it)return;
+  const m={id:uid(),date:view,ts:view===todayL()?Date.now():(()=>{const [y,mo,dd]=view.split('-').map(Number);return new Date(y,mo-1,dd,12).getTime()})(),name:it.name,src:'saved'};
+  for(const [n] of NUT)m[n]=Math.round(n0(it[n]));f.meals.push(m);remember(m,it.thumb);save();hide('foodSaved');render()};
+
+/* ----- settings ----- */
+$('fSettings').onclick=()=>{const t=F().targets;for(const k of ['kcal','protein','fiber','carbs','fat'])$('ft_'+k).value=t[k]||'';$('ft_addBurn').checked=!!t.addBurn;$('ft_stepBase').value=t.stepCal?t.stepBase:'';show('foodSet')};
+$('ftClose').onclick=()=>hide('foodSet');
+$('ftSave').onclick=()=>{const f=F(),t={};for(const k of ['kcal','protein','fiber','carbs','fat'])t[k]=Math.round(n0($('ft_'+k).value));if(!t.kcal)t.kcal=DEF.kcal;
+  t.addBurn=$('ft_addBurn').checked?1:0;const sb=$('ft_stepBase').value.trim();t.stepCal=sb===''?0:1;t.stepBase=sb===''?f.targets.stepBase:Math.round(n0(sb));
+  f.targets=Object.assign({},DEF,t);save();hide('foodSet');render()};
+
+/* ----- open / nav ----- */
+function openFood(){view=todayL();render();show('foodOverlay');getLimits()}
+$('fClose').onclick=()=>hide('foodOverlay');
+$('fPrev').onclick=()=>{view=addDays(view,-1);render()};
+$('fNext').onclick=()=>{if(view<todayL()){view=addDays(view,1);render()}};
+const wl=$('workoutList');
+if(wl&&!$('foodBtn')){const b=document.createElement('button');b.className='pick food';b.type='button';b.id='foodBtn';b.innerHTML='Food today<small id="foodSum"></small>';b.onclick=openFood;wl.parentNode.insertBefore(b,wl.nextSibling)}
+summary();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)summary()});
+})();
+</script>
+
 </body></html>
